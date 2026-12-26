@@ -12,6 +12,16 @@ Cada ramo de dados tem sempre um só commit, substituído a cada execução.
     python tempo/robo_previsao.py --saida saida/previsao.json --cache cache
     python tempo/robo_medicao.py --saida saida/medicao.json
 
+## O mapa
+
+`mapa/mapa.js` desenha o mapa numa `<div id="pandora-mapa-tempo">` (atributos no topo do arquivo), com `geo.json` (malha e
+população do IBGE, Natural Earth) e `relevo.jpg` (Mapzen Terrain Tiles). A página do WordPress carrega os três pelo
+jsDelivr, presos a um commit, com `integrity`; mudou o mapa, troque o commit e o `integrity` na página. Previsão e medições
+vêm dos ramos de dados. O mapa abre em Porto Alegre e segue o evento `pandora:regiao` do PANDORA GPS para cidades gaúchas.
+Previsão com mais de 48 horas não é mostrada.
+
+## Notas
+
 - **Licença:** ECMWF, dados abertos, CC BY 4.0. Uso comercial permitido; é obrigatório citar a fonte e dizer que os dados
   foram modificados (recorte e interpolação).
 - **Por que não a NOAA:** em 48 medições de 4 aeroportos (23 a 26/12/2026), o GFS errou 4,8 °C em média e o ECMWF, 3,3 °C.

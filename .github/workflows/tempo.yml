@@ -7,7 +7,7 @@ on:
     - cron: "23 3,9,14,21 * * *"
   workflow_dispatch:
   push: # confere mudanças no próprio robô; fora do main, gera mas não publica
-    paths: ["tempo/**", ".github/workflows/tempo.yml"]
+    paths: ["tempo/**", "!tempo/mapa/**", ".github/workflows/tempo.yml"]
 
 permissions:
   contents: read
