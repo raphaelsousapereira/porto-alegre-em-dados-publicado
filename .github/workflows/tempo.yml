@@ -1,10 +1,10 @@
-# Robô do mapa do tempo: baixa a previsão da NOAA quatro vezes por dia e publica no ramo `dados-tempo`.
-# Cerca de 4 minutos por execução (quase tudo é pausa entre downloads). Repositório público: sem minutos cobrados.
-name: Previsão do tempo (NOAA)
+# Robô do mapa do tempo: baixa a previsão do ECMWF quatro vezes por dia e publica no ramo `dados-tempo`.
+# Baixa cerca de 250 MB por execução. Repositório público: sem minutos cobrados.
+name: Previsão do tempo (ECMWF)
 
 on:
-  schedule: # UTC; as rodadas 00, 06, 12 e 18Z ficam completas cerca de 5 horas depois
-    - cron: "23 5,11,17,23 * * *"
+  schedule: # UTC; as rodadas 00, 06, 12 e 18Z ficam completas de 6 a 8 horas depois; 03:23 é 00:23 em Brasília
+    - cron: "23 3,9,14,21 * * *"
   workflow_dispatch:
   push: # confere mudanças no próprio robô; fora do main, gera mas não publica
     paths: ["tempo/**", ".github/workflows/tempo.yml"]
@@ -29,7 +29,7 @@ jobs:
           python-version: "3.13"
       - run: python -m pip install -r tempo/requirements.txt
       - run: python -m unittest discover -s tempo/testes
-      - run: python tempo/robo_noaa.py --saida saida/previsao.json
+      - run: python tempo/robo_previsao.py --saida saida/previsao.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: previsao

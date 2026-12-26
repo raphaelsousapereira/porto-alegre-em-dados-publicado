@@ -8,6 +8,6 @@ WordPress. É gerado por `tools/publicar.py exportar` no repositório principal,
 - No site, o snippet **PANDORA Ponte** (WPCode) busca este arquivo **por commit**, atualiza só os posts cujo MD5
   mudou e confere o resultado. Só administradores do site podem acionar a ponte.
 
-- `tempo/`: robô da previsão do tempo (NOAA) usada pelo mapa interativo; ver `tempo/README.md`.
+- `tempo/`: robôs da previsão (ECMWF) e da temperatura medida, usadas pelo mapa interativo; ver `tempo/README.md`.
 
 Aqui não há dados brutos, rascunhos nem credenciais: só o que já é público no site ou foi aprovado para publicação.

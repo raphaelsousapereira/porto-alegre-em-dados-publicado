@@ -1,15 +1,21 @@
-# Robô do mapa do tempo
+# Robôs do mapa do tempo
 
-`robo_noaa.py` baixa a previsão do modelo GFS 0,25° da NOAA (domínio público, sem chave) no recorte do Rio Grande do
-Sul e grava `previsao.json`, o arquivo que o mapa interativo lê. O workflow `tempo.yml` roda às 02:23, 08:23, 14:23 e
-20:23 de Brasília e substitui o ramo `dados-tempo`, que tem sempre um só commit.
+| Robô | O que grava | Quando (Brasília) | Ramo |
+|---|---|---|---|
+| `robo_previsao.py` | `previsao.json`: modelo IFS do ECMWF, 168 horas, recorte do RS | 00:23, 06:23, 11:23 e 18:23 | `dados-tempo` |
+| `robo_medicao.py` | `medicao.json`: temperatura medida em aeroportos gaúchos (METAR) | de hora em hora, aos 12 minutos | `dados-medicao` |
+
+Cada ramo de dados tem sempre um só commit, substituído a cada execução.
 
     python -m pip install -r tempo/requirements.txt
     python -m unittest discover -s tempo/testes
-    python tempo/robo_noaa.py --saida saida/previsao.json --cache cache
+    python tempo/robo_previsao.py --saida saida/previsao.json --cache cache
+    python tempo/robo_medicao.py --saida saida/medicao.json
 
-- São cerca de 140 arquivos de 27 KB por atualização, com pausa entre pedidos: o NOMADS bloqueia acima de 120 por minuto.
-- Rodada ainda não publicada responde 403 com "Request for Future Data". Não é bloqueio; o robô usa a rodada anterior.
+- **Licença:** ECMWF, dados abertos, CC BY 4.0. Uso comercial permitido; é obrigatório citar a fonte e dizer que os dados
+  foram modificados (recorte e interpolação).
+- **Por que não a NOAA:** em 48 medições de 4 aeroportos (23 a 26/12/2026), o GFS errou 4,8 °C em média e o ECMWF, 3,3 °C.
+- O ECMWF publica de 3 em 3 horas até 144 e de 6 em 6 depois. A rajada muda de nome (`10fg` / `10fg3`) entre 93 e 144.
+- `cod` (ícone do céu) é estimado por chuva, nuvens e CAPE. Não há probabilidade de chuva.
 - Se algo falhar, nada é publicado e vale o arquivo anterior.
-- `cod` (ícone do céu) é estimado por chuva, nuvens e CAPE. Não há probabilidade de chuva neste produto.
 - O agendamento só vale no `main`. O GitHub desliga agendamentos de repositórios públicos após 60 dias sem atividade.
