@@ -1,0 +1,41 @@
+# Temperatura medida nos aeroportos, de hora em hora, publicada no ramo `dados-medicao`.
+# Menos de 1 minuto por execução, só com a biblioteca padrão. Repositório público: sem minutos cobrados.
+name: Temperatura medida
+
+on:
+  schedule: # os boletins saem na hora cheia e chegam ao serviço em poucos minutos
+    - cron: "12 * * * *"
+  workflow_dispatch:
+  push: # confere mudanças no robô; fora do main, gera mas não publica
+    paths: ["tempo/robo_medicao.py", "tempo/testes/test_medicao.py", ".github/workflows/medicao.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: medicao-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mede:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tempo/testes -p test_medicao.py
+      - run: python3 tempo/robo_medicao.py --saida saida/medicao.json
+      # O ramo guarda um só commit, sempre substituído.
+      - name: Substitui o ramo dados-medicao
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd saida
+          git init -q -b dados-medicao
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add medicao.json
+          git commit -q -m "Medições $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" dados-medicao

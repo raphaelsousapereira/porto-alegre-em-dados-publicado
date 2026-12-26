@@ -1,0 +1,63 @@
+# Robô do mapa do tempo: baixa a previsão do ECMWF quatro vezes por dia e publica no ramo `dados-tempo`.
+# Baixa cerca de 250 MB por execução. Repositório público: sem minutos cobrados.
+name: Previsão do tempo (ECMWF)
+
+on:
+  schedule: # UTC; as rodadas 00, 06, 12 e 18Z ficam completas de 6 a 8 horas depois; 03:23 é 00:23 em Brasília
+    - cron: "23 3,9,14,21 * * *"
+  workflow_dispatch:
+  push: # confere mudanças no próprio robô; fora do main, gera mas não publica
+    paths: ["tempo/**", "!tempo/mapa/**", ".github/workflows/tempo.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tempo-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  gera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r tempo/requirements.txt
+      - run: python -m unittest discover -s tempo/testes
+      - run: python tempo/robo_previsao.py --saida saida/previsao.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: previsao
+          path: saida/previsao.json
+          retention-days: 1
+          if-no-files-found: error
+
+  publica:
+    needs: gera
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: previsao
+          path: saida
+      # O ramo guarda um só commit, sempre substituído: o repositório não cresce a cada atualização.
+      - name: Substitui o ramo dados-tempo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd saida
+          git init -q -b dados-tempo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add previsao.json
+          git commit -q -m "Previsão $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" dados-tempo
